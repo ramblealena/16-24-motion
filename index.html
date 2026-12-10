@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salo Icons — анимированные иконки</title>
+<meta name="claude:search" content="Демо-галерея библиотеки иконок и стикеров: каждая иконка показана как SVG в увеличенном и реальном размере. Клик по карточке проигрывает её Lottie-анимацию. Есть фильтры по статусу, выбор масштаба и кнопка проиграть все.">
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #1c2026; --muted: #6b7480; --line: #e3e6ea; --stage: #f7f8fa;
+    --accent: #0c73fe; --ok: #1f9d55; --rev: #0c73fe; --bad: #d83b4c; --off: #9aa3ad;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #15171a; --panel: #1e2125; --ink: #eef0f2; --muted: #8d96a0; --line: #2c3036; --stage: #24282d; } }
+  [data-theme="dark"] {
+    --bg: #15171a; --panel: #1e2125; --ink: #eef0f2; --muted: #8d96a0; --line: #2c3036; --stage: #24282d;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .bar { max-width: 1440px; margin: 0 auto; padding: 18px 40px; display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+  h1 small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); margin-top: 2px; }
+  .controls { display: flex; gap: 16px; align-items: center; margin-left: auto; flex-wrap: wrap; }
+  .seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .seg button { border: 0; background: none; color: var(--muted); font: inherit; padding: 6px 12px; border-radius: 7px; cursor: pointer; white-space: nowrap; }
+  .seg button.on { background: var(--ink); color: var(--panel); }
+  .seg button .n { opacity: .6; margin-left: 4px; font-variant-numeric: tabular-nums; }
+  .btn { border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; padding: 7px 14px; border-radius: 10px; cursor: pointer; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  main { max-width: 1440px; margin: 0 auto; padding: 8px 40px 80px; }
+  section h2 { font-size: 15px; font-weight: 600; margin: 32px 0 14px; display: flex; gap: 8px; align-items: baseline; }
+  section h2 span { color: var(--muted); font-weight: 400; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--cell), 1fr)); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 10px 12px; display: flex; flex-direction: column; gap: 10px; transition: border-color .15s, transform .15s; }
+  .card.anim { cursor: pointer; }
+  .card.anim:hover { border-color: var(--accent); }
+  .card.anim:active { transform: scale(.985); }
+  .card.static .stage { opacity: .55; }
+  .stage { background: var(--stage); border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 18px; padding: 18px 8px; min-height: calc(var(--big) + 36px); position: relative; }
+  .art { position: relative; flex: none; }
+  .art img, .art .lot { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .art .lot { visibility: hidden; }
+  .art.playing .lot { visibility: visible; }
+  .art.playing img { visibility: hidden; }
+  .real { outline: 1px dashed transparent; }
+  .card:hover .real { outline-color: var(--line); }
+  .meta { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .name { font: 12px/1.3 ui-monospace, "SF Mono", Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .sub { white-space: nowrap; font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .s-approved .dot { background: var(--ok); } .s-review .dot { background: var(--rev); } .s-rejected .dot { background: var(--bad); } .s-static .dot { background: var(--off); }
+  .hint { position: absolute; right: 8px; top: 7px; font-size: 10px; color: var(--muted); opacity: 0; transition: opacity .15s; }
+  .card.anim:hover .hint { opacity: 1; }
+  .legend { display: flex; gap: 14px; color: var(--muted); font-size: 12px; margin-top: 20px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+  .empty { color: var(--muted); padding: 40px 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>Salo Icons<small>Анимированные иконки · клик по карточке проигрывает Lottie</small></h1>
+    <div class="controls">
+      <div class="seg" id="filter"></div>
+      <div class="seg" id="scale">
+        <button data-v="2">2×</button><button data-v="3" class="on">3×</button><button data-v="4">4×</button>
+      </div>
+      <button class="btn primary" id="playAll">Проиграть все</button>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="legend">
+    <span><i style="background:var(--ok)"></i>утверждена</span>
+    <span><i style="background:var(--rev)"></i>на ревью</span>
+    <span><i style="background:var(--bad)"></i>не понравилась</span>
+    <span><i style="background:var(--off)"></i>без анимации</span>
+    <span>Рядом с увеличенной иконкой — реальный размер (1×).</span>
+  </div>
+  <div id="sections"></div>
+</main>
+<script src="assets/icons.js"></script>
+<script src="assets/lottie_light.min.js"></script>
+<script>
+(function () {
+  const ICONS = window.ICONS;
+  const STATUS = { approved: 'утверждена', review: 'на ревью', rejected: 'не понравилась', static: 'без анимации' };
+  const FILTERS = [
+    ['all', 'Все', () => true],
+    ['anim', 'Анимированные', i => i.status !== 'static'],
+    ['approved', 'Утверждены', i => i.status === 'approved'],
+    ['review', 'На ревью и правках', i => i.status === 'review' || i.status === 'rejected'],
+    ['static', 'Без анимации', i => i.status === 'static'],
+  ];
+  const GROUPS = [
+    ['16 px', i => !i.sticker && i.w <= 16],
+    ['24 px', i => !i.sticker && i.w > 16 && i.w <= 24],
+    ['Крупные иконки', i => !i.sticker && i.w > 24],
+    ['Стикеры', i => i.sticker],
+  ];
+  let filter = 'anim', scale = 3;
+  const players = new Map();
+
+  function cellSize() {
+    const big = 24 * scale;
+    document.documentElement.style.setProperty('--big', big + 'px');
+    document.documentElement.style.setProperty('--cell', Math.max(190, big + 24 + 70) + 'px');
+  }
+
+  function render() {
+    cellSize();
+    players.forEach(p => p.anim.destroy()); players.clear();
+    const f = FILTERS.find(x => x[0] === filter)[2];
+    const root = document.getElementById('sections'); root.innerHTML = '';
+    let total = 0;
+    for (const [title, g] of GROUPS) {
+      const list = ICONS.filter(i => g(i) && f(i));
+      if (!list.length) continue;
+      total += list.length;
+      const sec = document.createElement('section');
+      sec.innerHTML = `<h2>${title} <span>${list.length}</span></h2><div class="grid"></div>`;
+      const grid = sec.querySelector('.grid');
+      for (const ic of list) grid.appendChild(card(ic));
+      root.appendChild(sec);
+    }
+    if (!total) root.innerHTML = '<p class="empty">Нет иконок в этом фильтре.</p>';
+  }
+
+  function card(ic) {
+    const el = document.createElement('div');
+    const animated = ic.status !== 'static';
+    // стикеры крупнее иконок — масштаб подбираем так, чтобы они не раздували сетку
+    const k = ic.w > 24 ? Math.max(1, Math.round(scale * 24 / ic.w * 1.25 * 10) / 10) : scale;
+    const W = ic.w * k, H = ic.h * k;
+    el.className = `card s-${ic.status} ${animated ? 'anim' : 'static'}`;
+    const dur = animated ? `${(ic.frames / ic.fps).toFixed(2).replace('.', ',')} с` : '';
+    el.innerHTML = `
+      <div class="stage">
+        ${animated ? '<span class="hint">▶ клик</span>' : ''}
+        <div class="art big" style="width:${W}px;height:${H}px"><img src="assets/svg/${ic.id}.svg" alt="${ic.id}"><div class="lot"></div></div>
+        <div class="art real" style="width:${ic.w}px;height:${ic.h}px"><img src="assets/svg/${ic.id}.svg" alt=""><div class="lot"></div></div>
+      </div>
+      <div class="meta"><span class="dot"></span><span class="name" title="${ic.id}">${ic.id.replace(/^ic_/, '')}</span></div>
+      <div class="sub"><span>${STATUS[ic.status]}</span><span title="${ic.frames} кадров, ${ic.fps} fps">${ic.w} px${dur ? ' · ' + dur : ''}</span></div>`;
+    if (animated) el.addEventListener('click', () => play(el, ic));
+    return el;
+  }
+
+  function play(el, ic) {
+    let p = players.get(el);
+    if (!p) {
+      const arts = [...el.querySelectorAll('.art')];
+      const anims = arts.map(a => lottie.loadAnimation({
+        container: a.querySelector('.lot'), renderer: 'svg', loop: false, autoplay: false,
+        path: `assets/lottie/${ic.id}.json`, rendererSettings: { preserveAspectRatio: 'xMidYMid meet' }
+      }));
+      let ready = 0, pending = false;
+      p = { arts, anims, anim: { destroy: () => anims.forEach(a => a.destroy()) }, start() {
+        arts.forEach(a => a.classList.add('playing'));
+        anims.forEach(a => a.goToAndPlay(0, true));
+      } };
+      anims[0].addEventListener('complete', () => arts.forEach(a => a.classList.remove('playing')));
+      anims.forEach(a => a.addEventListener('DOMLoaded', () => { if (++ready === anims.length && p.pending) { p.pending = false; p.start(); } }));
+      p.isReady = () => ready === anims.length;
+      players.set(el, p);
+    }
+    if (p.isReady()) p.start(); else p.pending = true;
+  }
+
+  // фильтры
+  const fEl = document.getElementById('filter');
+  for (const [id, label, f] of FILTERS) {
+    const b = document.createElement('button'); b.dataset.v = id;
+    b.innerHTML = `${label}<span class="n">${ICONS.filter(f).length}</span>`;
+    if (id === filter) b.classList.add('on');
+    b.onclick = () => { filter = id; fEl.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); render(); };
+    fEl.appendChild(b);
+  }
+  document.getElementById('scale').querySelectorAll('button').forEach(b => b.onclick = () => {
+    scale = +b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); render();
+  });
+  document.getElementById('playAll').onclick = () => {
+    [...document.querySelectorAll('.card.anim')].forEach((el, i) => setTimeout(() => el.click(), i * 35));
+  };
+  render();
+})();
+</script>
+</body>
+</html>
