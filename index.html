@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Salo Icons — анимированные иконки</title>
-<meta name="claude:search" content="Демо-галерея библиотеки иконок и стикеров: каждая иконка показана как SVG в увеличенном и реальном размере. Клик по карточке проигрывает её Lottie-анимацию. Есть фильтры по статусу, выбор масштаба и кнопка проиграть все.">
+<meta name="claude:search" content="Демо-галерея библиотеки иконок: каждая иконка показана как SVG в увеличенном и реальном размере. Клик по карточке проигрывает её Lottie-анимацию. Есть фильтры по статусу, выбор масштаба и кнопка проиграть все.">
 <style>
   :root {
     --bg: #f4f5f7; --panel: #ffffff; --ink: #1c2026; --muted: #6b7480; --line: #e3e6ea; --stage: #f7f8fa;
@@ -80,7 +80,7 @@
   <div id="sections"></div>
 </main>
 <script src="assets/icons.js"></script>
-<script src="assets/lottie_light.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie_light.min.js"></script>
 <script>
 (function () {
   const ICONS = window.ICONS;
@@ -96,7 +96,6 @@
     ['16 px', i => !i.sticker && i.w <= 16],
     ['24 px', i => !i.sticker && i.w > 16 && i.w <= 24],
     ['Крупные иконки', i => !i.sticker && i.w > 24],
-    ['Стикеры', i => i.sticker],
   ];
   let filter = 'anim', scale = 3;
   const players = new Map();
