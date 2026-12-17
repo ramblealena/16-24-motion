@@ -101,6 +101,7 @@
     ['Крупные иконки', i => !i.sticker && i.w > 24],
   ];
   let filter = 'anim', scale = 3, trigger = 'click';
+  const HOVER_DELAY = 150;   // мс — «задержал курсор» против «пролетел при прокрутке»
   const players = new Map();
 
   function cellSize() {
@@ -147,7 +148,13 @@
     if (animated) {
       el.addEventListener('click', () => { if (trigger === 'click') play(el, ic, true); });
       // наведение: один проигрыш; ушёл курсор — доигрывает до покоя; новое наведение после конца — снова с кадра 0
-      el.addEventListener('mouseenter', () => { if (trigger === 'hover') play(el, ic, false); });
+      // задержка: при прокрутке курсор пролетает по карточкам — анимация стартует, только если он задержался на HOVER_DELAY мс
+      el.addEventListener('mouseenter', () => {
+        if (trigger !== 'hover') return;
+        clearTimeout(el._hoverT);
+        el._hoverT = setTimeout(() => { if (el.matches(':hover')) play(el, ic, false); }, HOVER_DELAY);
+      });
+      el.addEventListener('mouseleave', () => clearTimeout(el._hoverT));
       el._play = () => play(el, ic, true);
     }
     return el;
@@ -188,7 +195,7 @@
   document.getElementById('scale').querySelectorAll('button').forEach(b => b.onclick = () => {
     scale = +b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); render();
   });
-  const HINT = { click: 'Анимированные иконки · клик по карточке проигрывает Lottie', hover: 'Анимированные иконки · наведение на карточку проигрывает Lottie' };
+  const HINT = { click: 'Анимированные иконки · клик по карточке проигрывает Lottie', hover: 'Анимированные иконки · задержите курсор на карточке — проиграется Lottie' };
   document.getElementById('trigger').querySelectorAll('button').forEach(b => b.onclick = () => {
     trigger = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
     document.getElementById('hint').textContent = HINT[trigger];
