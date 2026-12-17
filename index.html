@@ -59,9 +59,12 @@
 <body>
 <header>
   <div class="bar">
-    <h1>Salo Icons<small>Анимированные иконки · клик по карточке проигрывает Lottie</small></h1>
+    <h1>Salo Icons<small id="hint">Анимированные иконки · клик по карточке проигрывает Lottie</small></h1>
     <div class="controls">
       <div class="seg" id="filter"></div>
+      <div class="seg" id="trigger" title="Как запускать анимацию">
+        <button data-v="click" class="on">Клик</button><button data-v="hover">Наведение</button>
+      </div>
       <div class="seg" id="scale">
         <button data-v="2">2×</button><button data-v="3" class="on">3×</button><button data-v="4">4×</button>
       </div>
@@ -97,7 +100,7 @@
     ['24 px', i => !i.sticker && i.w > 16 && i.w <= 24],
     ['Крупные иконки', i => !i.sticker && i.w > 24],
   ];
-  let filter = 'anim', scale = 3;
+  let filter = 'anim', scale = 3, trigger = 'click';
   const players = new Map();
 
   function cellSize() {
@@ -141,12 +144,18 @@
       </div>
       <div class="meta"><span class="dot"></span><span class="name" title="${ic.id}">${ic.id.replace(/^ic_/, '')}</span></div>
       <div class="sub"><span>${STATUS[ic.status]}</span><span title="${ic.frames} кадров, ${ic.fps} fps">${ic.w} px${dur ? ' · ' + dur : ''}</span></div>`;
-    if (animated) el.addEventListener('click', () => play(el, ic));
+    if (animated) {
+      el.addEventListener('click', () => { if (trigger === 'click') play(el, ic, true); });
+      // наведение: один проигрыш; ушёл курсор — доигрывает до покоя; новое наведение после конца — снова с кадра 0
+      el.addEventListener('mouseenter', () => { if (trigger === 'hover') play(el, ic, false); });
+      el._play = () => play(el, ic, true);
+    }
     return el;
   }
 
-  function play(el, ic) {
+  function play(el, ic, restart) {
     let p = players.get(el);
+    if (p && p.playing && !restart) return;
     if (!p) {
       const arts = [...el.querySelectorAll('.art')];
       const anims = arts.map(a => lottie.loadAnimation({
@@ -154,11 +163,12 @@
         path: `assets/lottie/${ic.id}.json`, rendererSettings: { preserveAspectRatio: 'xMidYMid meet' }
       }));
       let ready = 0, pending = false;
-      p = { arts, anims, anim: { destroy: () => anims.forEach(a => a.destroy()) }, start() {
+      p = { arts, anims, playing: false, anim: { destroy: () => anims.forEach(a => a.destroy()) }, start() {
+        p.playing = true;
         arts.forEach(a => a.classList.add('playing'));
         anims.forEach(a => a.goToAndPlay(0, true));
       } };
-      anims[0].addEventListener('complete', () => arts.forEach(a => a.classList.remove('playing')));
+      anims[0].addEventListener('complete', () => { p.playing = false; arts.forEach(a => a.classList.remove('playing')); });
       anims.forEach(a => a.addEventListener('DOMLoaded', () => { if (++ready === anims.length && p.pending) { p.pending = false; p.start(); } }));
       p.isReady = () => ready === anims.length;
       players.set(el, p);
@@ -178,8 +188,13 @@
   document.getElementById('scale').querySelectorAll('button').forEach(b => b.onclick = () => {
     scale = +b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); render();
   });
+  const HINT = { click: 'Анимированные иконки · клик по карточке проигрывает Lottie', hover: 'Анимированные иконки · наведение на карточку проигрывает Lottie' };
+  document.getElementById('trigger').querySelectorAll('button').forEach(b => b.onclick = () => {
+    trigger = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    document.getElementById('hint').textContent = HINT[trigger];
+  });
   document.getElementById('playAll').onclick = () => {
-    [...document.querySelectorAll('.card.anim')].forEach((el, i) => setTimeout(() => el.click(), i * 35));
+    [...document.querySelectorAll('.card.anim')].forEach((el, i) => setTimeout(() => el._play && el._play(), i * 35));
   };
   render();
 })();
